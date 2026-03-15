@@ -1,0 +1,270 @@
+Qt framework first became publicly available in may 1995.It was initially developed by Haavard nord and  Eirik Chambe-Eng.Haavard and Eirik met at the Norwegian institute of technology in Trondheim,Where they both graduated with masters degree in computer science.
+
+
+
+MAKING CONNECTION
+
+The second example shows how to respond to user actions.The application consists of a button that the user can click to quit.
+The code is very similar to hello except that we are using a QPushButton instead of a QLabel as our main widget and we arw connecting auser actions to a piece of code.
+
+#include<QApplication>
+#include<QPushButton>
+
+int main(int argc,char* argv)
+{
+    QApplication app(argc ,argv);
+    QPushButton* button = new QPushButton("Quit");
+    button->setWindowTitle("QUIT");
+    QObject::connect(button,SIGNAL(clicked()),
+                  &app , SLOT(quit()));
+    button->show();
+    return app.exec();
+}
+
+
+LAYING OUT WIDGETS  
+
+In this section we will create a small example application that demonstrates how to use layouts to manage the geometry of widgets in a window and how to use signals and slots by synchronize two widgets.
+The application shown us in figure asks for the user age , which the user can enter by manipulating either a spin box or a slider.
+
+This application consists of three widgets : a QSpinBox , a QSlider , a QWidget. The QWidget is a main window . The QSpinBox and QSlider are rendered inside the QWidget;they are children of QWidget.Alternatively we can say that the QWidget is the parent of QSpinBox and QSlider. The QWidget has no parent itself because it is being used as atop level window.The constructors for QWidget and all of its subclasses take a QWidget* parameter that specifies the parent widget.
+
+
+#include<QApplication>
+#include<QSlider>
+#include<QSpinBox>
+#include<QHBoxLayout>
+
+int main(int argc,char* argv[])
+{
+	QApplication app(argc,argv);
+	QWidget* window = new QWidget;
+	window->setWindowTitle("Enter Your Age");
+	QSlider* slider = new QSlider(Qt::Horizantal);
+	slider.setRange(0,130);
+	QSpinBox* spinBox = new QSpinBox;
+	spinBox.setRange(0,130);
+	QObject::connect(slider,SIGNAL(valueChanged(int)),spinBox,SLOT						(setValue(int)));
+	QObject::connect(spinBox,SIGNAL(valueChanged(int)),slider,SLO					T(setValue(int)));       
+	spinBox.setValue(35);
+	QHBoxLayout* HBox = new QHBoxLayout;
+	HBox->addWidget(slider);
+	HBox->addWidget(spinBox);
+	window->setLayout(HBox);
+	window->show();
+	return app.exec();
+}
+
+we could pass window to the QSpinBox and QSlider constructors,specifying that these widgets should have window as their parent.
+
+A layout manager is an object that sets the size and position of the widgets that lie undeer its responsibility.
+Qt has three main layout manager classes
+a. QHBoxLayout
+b. QVBoxLayout
+
+The layout managers free us from the chore of hard coding screen positions in our applications and ensure that windows resize smoothly
+
+
+			QObject
+			   |
+-----------------------------------------------------------------
+|                          |                                     |
+QCoreApplication           QWidget			     QLayout
+      |                    |                                   |
+   QApplication		   |				QBoxLayout
+                           |                                   |
+ 			   |                                   |
+			   |                             QHBoxLayout
+			   |
+			   |
+			   |
+   ------------------------------------------------------
+   |               |                |                   |
+ QAbstractButton AAbstractSpinBox QAbstractSlider    QFrame
+   |		   |                |			|
+   |		   |                | 			|
+ QPushButton    QSpinBox         QSlider             QLabel
+
+--------------------------------------------------------------------------------------------------------------------------------------------
+
+
+
+
+
+
+
+--------------------
+2. Creating Dialogs |
+--------------------
+
+o Subclassing QDialog
+o Signals and Slots in Depth
+o Rapid Dialog design
+o Shape Changing Dialogs
+o Dynamic Dialogs
+o Built in Widget and Dialog classes 
+
+
+
+SUBCLASSING QDialog
+
+First example is a Find dialog written entirely in cpp.
+
+The source code is spread across two files : findDialog.h and findDialog.cpp
+
+The Base class for dialogs in Qt is QDialog . QDialog is derived from QWidget.
+
+We define FindDialog as a subclass of QDialog.
+------------------------------------
+class FindDialog:public QDialog
+{
+    Q_OBJECT
+  public:
+	FindDialog(QWidget* parent = 0);
+  
+
+the Q_OBJECT macro at the beginning of class defination is necessary for all classes that define signals or slots.
+
+FindDialog(QWidget* parent = 0);
+the FindDialog constrctor is typically of QT widget classes. The parent parameter specifies the parent widget. The default is a null pointer meaning that the dialog has no parent.
+-------------------------------------
+
+signals:
+	void findNext(const Qstring& str , Qt::CaseSensitivity cs);
+	void findPrevious(const QString& str ,Qt::CaseSensitivitycs);
+
+The signals section declare two signals that the dialog emits when the user clicks the Find Button. 
+If the Search backward option is enabled ,the dialog emits findPrevious();otherwise , it emits findNext().
+
+The signals keyword is actually a macro. The C++ preprocessor converts it into standard c++ before the compiler sees it .
+
+Qt::CaseSensitivity is a enum type that can take the values Qt::CaseSensitive an Qt::CaseInSensitive.
+
+-------------------------------------------
+
+private slots:
+	void findClicked();
+	void enableFindButton(const QString& text);
+
+private:
+	QLabel* label;
+	QLineEdit* lineEdit;
+	QCheckBox* caseCheckBox;
+	QCheckBox* backwardCheckBox;
+	QPushButton* findButton;
+	QPushButton* closeButton;
+};
+
+#endif
+
+_____________________________________________________________________
+We will look findDialog.cpp ,which contains a implementations of FindDialog class
+
+#include<QtGui>
+#include "findDialog.h"
+
+we include <QtGui> , a header file that contains a defination of Qt's GUI classes.Qt consists of several modules each of which lives in its own memory. The most important modules are QtCore,QtGui,QtNetwork,QtOpenGL,QtScript,QtSql,QtSvg,QtXml.
+Including the header saves us the bother of including every class individually.However it is generally bad style to include such a big header file from another header file,especially in larger applications
+
+---------------------------------------------------------------------
+FindDialog::FindDialog(QWidget* parent):QDialog(parent)
+{
+	label = new QLabel(tr("Find &what : ");
+	lineEdit = new QLineEdit;
+	label->setBuddy(lineEdit);
+
+	caseCheckBox = new QCheckBox(tr("Match &Case"));
+	backwardCheckBox = new QCheckBox(tr("close"));
+	
+	findButton = new QPushButton(tr("&Find"));
+	findButton->setDefault(true);
+	findButton->setEnabled(false);
+	closeButton = new QPushButton(tr("Close"));
+
+Firstly we pass the parent parameter to base class consturctor.
+The tr() function calls around the string literals mark them for translation to other languages . tr() function declares in QObject and every subclass that contains Q_OBJECT macro .
+In string literals , we use ampersands('&') to indicate shortcut keys.
+For e.g. Find button, which the user can activate by pressing Alt+F on platforms that supports shortcut keys.Ampersands can also be used to control focus.
+
+We set label's buddy to be the line editor.A buddy is a widget that accepts a focus when the label's shortcut key is pressed.So when the user presses Alt+W the focus goes to the line Editor
+ 
+   
+we make the Find button the dialogs default button by calling setDefault(true).The default button is the button that is pressed when the user hits enter.We disable the findButton . 
+
+---------------------------------------------------------------------
+
+this->connect(lineEdit,SIGNAL(textChanged(const QString& str)),this,SLOT(enableFindButton(const QString&)));
+this->connect(findButton,SIGNAL(clicked()),this,SLOT(findClicked()));
+this->connect(closeButton,SIGNAL(clicked()),this,SLOT(close()));
+
+
+The close() slot inherited from QWidget class.
+Since QObjects is one of the FindDialog's ancestors we cam omit QObject:: prefix in front of the connect() calls.
+
+
+One subtle aspect of the layout manager classes is that they are not widgets.Instead ,they are derived from QLayout,Which in turn is derived from QObject.
+
+
+-----------------------------------------------------------------------------------
+
+emit keyword is specific to Qt. like other Qt extensions it is converted into standard c++ by the C++ preprocessor.
+
+===================================================================================
+** Signals and Slots in Depth
+
+The signals and slots mechanism is fundamental to Qt programming . It enables the applicaton programmer to bind objects together without the objects knowing anything 
+about each other.
+
+Slots are almosts identical to ordinary C++ member functions.They can be a virtual. 
+they can be a overloaded; they can be public,protected or private; they can be invoked like any other C++ member functions and their paramters can be of any types.The difference is that a slot can also be connected to a signal , in which case it is automatically called each time the signal is emitted.
+
+connect(sender,SIGNAL(sender),reciever,SLOT(reciever));
+
+where sender and reciever are pointer to QObjects and where the signal slot are function signature without parameter names.The SIGNAL() AND SLOT() macros essentially convert their argument to a string.
+
+1] one signal can be connected to many slots : 
+	connect(slider , SIGNAL(valueChanged(int)) , spinBox , SLOT(setValue(int));
+	connect(slider , SIGNAL(valueChanged(int)) , this , SLOT(updateStatusBarIndicator(int)));
+
+When the signal is emitted , the slots are called one after the other,in an unspecified order.
+
+2] Many signals can be connected to the same slot :
+	connect(lcd , SIGNAL(overflow()),this,SLOT(handleMathError()));
+	connect(slider,SIGNAL(divisionByZero()),this,SLOT(handleMathError()));
+
+when either signal is emitted the slot is called.
+
+3] A signal can be connected to another signal :
+	
+	connect(lineEdit , SIGNAL(textChanged(const 				QString&)),this,SIGNAL(updateRecord(const QString&)));
+
+When the first signal is emitted,the second signal is emitted as well.Apart from that , signal signal connections are indistinguishable from signal slot connections.
+
+4] Connection can be removed:
+	disconnect(lcd , SIGNAL(overflow()),this,SLOT(handleMathError()));
+ 
+
+To successfully connect a signal to a slot (or to another signal),they must have the same parameter types in same order:
+
+connect(ftp , SIGNAL(rawCommandReply(int,const QString&)),this,SLOT(checkErrorCode(int)));
+
+Exceptionally , if a signal has more parameters than a slot it is connected to,the additional parameters are simply ignored:
+
+connect(ftp , SIGNAL(rawCommandReply(int , const QString&)),this,SLOT(processReply(int)));
+
+
+===================================================================================
+
+Qt's Meta-Object System
+
+One if Qt's major acheivments has been extension of C++ with a mechanism for creating independents software components that can be bound together without any component knowing anything about each other components it is connected to. The mechanism is called the meta object system. and it provides two key services:signal slots and introspection.
+
+The introspection functionality is necessary for implementing signa; and slots and allows application pragrammer to obtain meta information about QObject subclasses at run time , including the list of signals and slots supported by its object and its class name . The mechanism also supports properties (used extensively by Qt Designer)and text translation and it lays the foundation for the QTscript module. 
+
+standard c++ doesn't provie support for the dynamic meta information needed by Qt meta object system . Qt solves this problem by providing a separate tool ,moc ,that parses Q_OBJECT class definations and makes the information available through c++ functions. since the moc implements all its functionality using pure C++ ,Qt meta object system works with any c++ compiler.
+
+
+The mechanism works as follows : 
+    The Q_OBJECT macro declares some introspection functions that must be implemented in every QObject subclass :metaObject() , tr(),qt_metacall(),and a few more.
+    Qt
+
